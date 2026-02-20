@@ -1,0 +1,267 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id                    String    @id @default(uuid())
+  email                 String    @unique @db.VarChar(255)
+  password_hash         String    @db.VarChar(255)
+  first_name            String    @db.VarChar(100)
+  last_name             String    @db.VarChar(100)
+  employee_id           String?   @unique @db.VarChar(50)
+  is_active             Boolean   @default(true)
+  last_login            DateTime?
+  failed_login_attempts Int       @default(0)
+  locked_until          DateTime?
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+
+  user_roles            user_roles[]
+  time_reports          time_reports[]
+  user_hierarchy_director user_hierarchy[] @relation("DirectorHierarchy")
+  user_hierarchy_employee user_hierarchy[] @relation("EmployeeHierarchy")
+  approval_history      approval_history[]
+  audit_logs            audit_logs[]
+
+  @@index([email])
+  @@index([employee_id])
+  @@index([is_active])
+  @@map("users")
+}
+
+model roles {
+  id          String   @id @default(uuid())
+  name        String   @unique @db.VarChar(50)
+  description String?  @db.Text
+  created_at  DateTime @default(now())
+
+  user_roles user_roles[]
+
+  @@map("roles")
+}
+
+model user_roles {
+  id          String   @id @default(uuid())
+  user_id     String
+  role_id     String
+  assigned_at DateTime @default(now())
+  assigned_by String?
+
+  users users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  roles roles @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, role_id])
+  @@index([user_id])
+  @@index([role_id])
+  @@map("user_roles")
+}
+
+model user_hierarchy {
+  id          String   @id @default(uuid())
+  director_id String
+  employee_id String
+  created_at  DateTime @default(now())
+
+  director users @relation("DirectorHierarchy", fields: [director_id], references: [id], onDelete: Cascade)
+  employee users @relation("EmployeeHierarchy", fields: [employee_id], references: [id], onDelete: Cascade)
+
+  @@unique([director_id, employee_id])
+  @@index([director_id])
+  @@index([employee_id])
+  @@map("user_hierarchy")
+}
+
+model centers_cost {
+  id          String   @id @default(uuid())
+  code        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  projects            projects[]
+  time_report_details time_report_details[]
+
+  @@index([code])
+  @@index([is_active])
+  @@map("centers_cost")
+}
+
+model projects {
+  id            String   @id @default(uuid())
+  code          String   @unique @db.VarChar(50)
+  name          String   @db.VarChar(255)
+  description   String?  @db.Text
+  center_cost_id String
+  start_date    DateTime? @db.Date
+  end_date      DateTime? @db.Date
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  centers_cost        centers_cost @relation(fields: [center_cost_id], references: [id])
+  time_report_details time_report_details[]
+
+  @@index([code])
+  @@index([center_cost_id])
+  @@index([is_active])
+  @@map("projects")
+}
+
+enum report_status {
+  BORRADOR
+  ENVIADO
+  APROBADO
+  RECHAZADO
+  CERRADO
+}
+
+// Tipos de hora (actualizado Ley 2466/2025)
+enum hour_type {
+  ORDINARIA
+  NOCTURNA
+  EXTRA_DIURNA
+  EXTRA_NOCTURNA
+  DOMINICAL
+  FESTIVA
+  NOCTURNA_DOMINICAL
+  NOCTURNA_FESTIVA
+  EXTRA_DIURNA_DOMINICAL_FESTIVA
+  EXTRA_NOCTURNA_DOMINICAL_FESTIVA
+}
+
+model time_reports {
+  id              String        @id @default(uuid())
+  user_id         String
+  report_date     DateTime      @db.Date
+  status          report_status @default(BORRADOR)
+  total_hours     Decimal       @default(0) @db.Decimal(5, 2)
+  observations    String?       @db.Text
+  approval_hash   String?       @db.VarChar(64)
+  approved_by     String?
+  approved_at     DateTime?
+  approval_ip     String?       @db.VarChar(45)
+  rejected_by     String?
+  rejected_at     DateTime?
+  rejection_reason String?      @db.Text
+  closed_by       String?
+  closed_at       DateTime?
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  users            users                 @relation(fields: [user_id], references: [id])
+  time_report_details time_report_details[]
+  approval_history  approval_history[]
+
+  @@index([user_id])
+  @@index([report_date])
+  @@index([status])
+  @@index([approved_by])
+  @@index([created_at])
+  @@map("time_reports")
+}
+
+model time_report_details {
+  id                String    @id @default(uuid())
+  time_report_id    String
+  project_id        String
+  center_cost_id    String
+  hour_type         hour_type
+  hours             Decimal   @db.Decimal(5, 2)
+  start_time        DateTime? @db.Time
+  end_time          DateTime? @db.Time
+  recargo_percentage Decimal  @default(0) @db.Decimal(5, 2)
+  recargo_amount    Decimal   @default(0) @db.Decimal(10, 2)
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+
+  time_reports  time_reports  @relation(fields: [time_report_id], references: [id], onDelete: Cascade)
+  projects      projects      @relation(fields: [project_id], references: [id])
+  centers_cost  centers_cost  @relation(fields: [center_cost_id], references: [id])
+
+  @@index([time_report_id])
+  @@index([project_id])
+  @@index([center_cost_id])
+  @@index([hour_type])
+  @@map("time_report_details")
+}
+
+model approval_history {
+  id             String        @id @default(uuid())
+  time_report_id String
+  action         String        @db.VarChar(50)
+  performed_by   String
+  performed_at   DateTime      @default(now())
+  ip_address     String?       @db.VarChar(45)
+  comments       String?       @db.Text
+  previous_status report_status?
+  new_status     report_status?
+
+  time_reports time_reports @relation(fields: [time_report_id], references: [id], onDelete: Cascade)
+  users        users        @relation(fields: [performed_by], references: [id])
+
+  @@index([time_report_id])
+  @@index([performed_by])
+  @@index([performed_at])
+  @@map("approval_history")
+}
+
+model audit_logs {
+  id          String   @id @default(uuid())
+  user_id     String?
+  action      String   @db.VarChar(100)
+  entity_type String   @db.VarChar(50)
+  entity_id   String?
+  ip_address  String?  @db.VarChar(45)
+  user_agent  String?  @db.Text
+  old_values  Json?
+  new_values  Json?
+  created_at  DateTime @default(now())
+
+  users users? @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@index([entity_type])
+  @@index([entity_id])
+  @@index([created_at])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model labor_parameters {
+  id            String   @id @default(uuid())
+  parameter_key String   @unique @db.VarChar(100)
+  parameter_value Decimal @db.Decimal(10, 2)
+  description   String?  @db.Text
+  unit          String?  @db.VarChar(50)
+  is_active     Boolean  @default(true)
+  updated_by    String?
+  updated_at    DateTime @updatedAt
+  created_at    DateTime @default(now())
+
+  @@index([parameter_key])
+  @@index([is_active])
+  @@map("labor_parameters")
+}
+
+model holidays {
+  id         String    @id @default(uuid())
+  date       DateTime  @unique @db.Date
+  name       String    @db.VarChar(255)
+  is_national Boolean  @default(true)
+  year       Int?
+  created_at DateTime  @default(now())
+
+  @@index([date])
+  @@index([year])
+  @@map("holidays")
+}

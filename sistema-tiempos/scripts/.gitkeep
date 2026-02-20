@@ -1,0 +1,2 @@
+# Este archivo mantiene el directorio scripts/ en git
+# El .venv/ se crea localmente y está en .gitignore
