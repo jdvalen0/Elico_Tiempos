@@ -4,13 +4,31 @@ Este repositorio contiene el sistema integral de reporte y aprobación de tiempo
 
 ---
 
-## 🚀 INICIO RÁPIDO (Un solo comando)
+## 🚀 INICIO RÁPIDO
 
-Para iniciar tanto el Backend como el Frontend simultáneamente:
+**En una máquina nueva** (primera vez o después de clonar), activar el entorno:
+
+```bash
+./setup-env.sh
+```
+
+Luego, o en una máquina ya configurada:
 
 ```bash
 ./start-all.sh
 ```
+
+`start-all.sh` comprueba si faltan dependencias y ejecuta `setup-env.sh` si es necesario.
+
+**Requisitos:** Node.js LTS y npm. Base de datos PostgreSQL configurada (ver `backend/.env.example`).
+
+**Alternativa con Docker** (PostgreSQL + backend + frontend en contenedores):
+
+```bash
+docker compose up --build
+```
+
+Requiere `backend/Dockerfile` y `frontend/Dockerfile` (incluidos en el repo; commitea y sube a GitHub para que quien clone los tenga).
 
 **Accesos:**
 - **Interfaz Gráfica (Frontend)**: [http://localhost:5173](http://localhost:5173)

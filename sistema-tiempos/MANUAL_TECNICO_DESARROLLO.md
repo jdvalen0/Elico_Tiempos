@@ -87,3 +87,22 @@ Para evitar la alteración de reportes aprobados, el sistema implementa un mecan
 ---
 
 **Tecnologías Utilizadas**: Node.js, Express, TypeScript, Prisma, PostgreSQL, React, Material UI.
+
+---
+
+## 7. ACTIVACIÓN EN MÁQUINA NUEVA
+
+Al cambiar de máquina o clonar el repo, no existen `node_modules`; por tanto `nodemon` y `vite` no están disponibles y `./start-all.sh` falla con "not found".
+
+**Pasos:**
+
+1. Tener instalado **Node.js LTS** y **npm**.
+2. Desde la raíz de `sistema-tiempos/` ejecutar:
+   ```bash
+   ./setup-env.sh
+   ```
+   Este script instala dependencias en backend y frontend y ejecuta `prisma generate`.
+3. Configurar `backend/.env` (copiar de `backend/.env.example`) con `DATABASE_URL` y secretos JWT.
+4. Arrancar con `./start-all.sh`.
+
+Opcionalmente, `start-all.sh` detecta si faltan dependencias y lanza `setup-env.sh` automáticamente.

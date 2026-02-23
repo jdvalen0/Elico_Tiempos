@@ -71,5 +71,4 @@ __pycache__/
 *$py.class
 .Python
 
-# Docker
-.dockerignore
+# Docker: no ignorar .dockerignore (sí versionarlo para builds reproducibles)

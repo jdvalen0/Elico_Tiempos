@@ -2,13 +2,22 @@
 
 # Script para iniciar el sistema completo Elico_Tiempos (Desarrollo)
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 echo "🚀 Iniciando Elico_Tiempos..."
+
+# Verificar/instalar dependencias (máquina nueva)
+if [ ! -d "backend/node_modules" ] || [ ! -d "frontend/node_modules" ]; then
+    echo "⚠️  Faltan dependencias (máquina nueva). Ejecutando: ./setup-env.sh"
+    ./setup-env.sh
+fi
 
 # Función para detener procesos al salir
 cleanup() {
     echo ""
     echo "🛑 Deteniendo servicios..."
-    kill $BACKEND_PID $FRONTEND_PID
+    kill $BACKEND_PID $FRONTEND_PID 2>/dev/null
     exit
 }
 
